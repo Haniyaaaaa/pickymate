@@ -14,7 +14,7 @@ export async function supervisorNode(state) {
 }
 
 function lang(state) {
-  return state.user?.language_preference || "ur";
+  return state.languageCode || state.user?.language_preference || "ur";
 }
 
 export async function orderNode(state) {

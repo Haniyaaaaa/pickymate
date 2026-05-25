@@ -2,9 +2,12 @@ import {
   getUserByPhone,
   createUser,
   listCitiesWithRestaurants,
+  appendChatMessage,
+  loadRecentChatMessages,
+  updateUserLanguage,
 } from "./supabase.js";
 import { getSession, setSession, clearSession, STEPS } from "./session.js";
-import { runOrderGraph } from "./graph/index.js";
+import { runOrderGraph, reinitializeRuntime } from "./graph/index.js";
 import { localizeMessage } from "./graph/llm.js";
 import { isLlmEnabled } from "./graph/llm.js";
 import {
@@ -17,16 +20,34 @@ import { transcribeFromUrl, isTranscribeEnabled } from "./transcribe.js";
 import { interpretOnboarding, resolveLanguage } from "./onboardingNlu.js";
 import { matchCity, CITIES } from "./places.js";
 import { showRestaurantList } from "./graph/orderFlow.js";
+import {
+  detectLanguage,
+  accumulateLanguageVote,
+  getEffectiveLanguage,
+} from "./languageDetect.js";
+
+const LANGUAGE_FALLBACK_THRESHOLD = 3;
 
 function trimLower(s) {
   return (s || "").trim().toLowerCase();
 }
 
-/** Polish in user's language — skip during early onboarding to preserve exact question */
+/** Polish only when language is locked */
 async function say(draft, languageCode, { polish = true } = {}) {
-  const code = languageCode || "ur";
-  if (!polish || !isLlmEnabled()) return draft;
-  return localizeMessage(draft, code);
+  if (!languageCode || !polish || !isLlmEnabled()) return draft;
+  return localizeMessage(draft, languageCode);
+}
+
+async function persistMessage(user, phone, role, content, languageCode, flowStep) {
+  if (!user?.id || !content) return;
+  await appendChatMessage({
+    userId: user.id,
+    phone,
+    role,
+    content,
+    languageCode,
+    flowStep,
+  });
 }
 
 function parseDiet(text, nlu) {
@@ -122,17 +143,30 @@ function formatPreferences(allergens, disliked) {
   return parts.length ? parts.join("\n• ") : "none";
 }
 
-function applyDetectedLanguage(session, nlu) {
-  const code = resolveLanguage(session, nlu);
-  if (code) return { ...session, language_preference: code };
-  return session;
+async function applyLanguageFromMessage(session, text, step) {
+  const detection = await detectLanguage(text, {
+    step,
+    lockedCode: session.lockedLanguage || session.language_preference,
+    recentMessages: session.recentMessages || [],
+  });
+
+  const { session: voted, lockedCode } = accumulateLanguageVote(session, detection);
+
+  if (!lockedCode && detection.code === "unknown") {
+    return {
+      ...voted,
+      ambiguousMessageCount: (voted.ambiguousMessageCount || 0) + 1,
+    };
+  }
+
+  return voted;
 }
 
 async function onboardingReply(phone, rawText, session) {
   const step = session.step;
-  const nlu = await interpretOnboarding(rawText, step);
-  session = applyDetectedLanguage(session, nlu);
-  const lang = session.language_preference || "ur";
+  session = await applyLanguageFromMessage(session, rawText, step);
+  const nlu = await interpretOnboarding(rawText, step, session);
+  const lang = getEffectiveLanguage(session);
   const text = rawText.trim();
 
   if (step === STEPS.ASK_NAME) {
@@ -145,27 +179,42 @@ async function onboardingReply(phone, rawText, session) {
     return say(
       `Shukriya ${name}! 😊\n\nAaj kya khana pasand karoge? Apni zubaan mein bata dena — main samjh lungi.`,
       lang,
-      { polish: false }
+      { polish: Boolean(lang) }
     );
   }
 
   if (step === STEPS.ASK_GREETING) {
-    const code = resolveLanguage(session, nlu);
+    const code = resolveLanguage(session);
     const wantsFood = nlu.wants_food || /khana|food|menu|order|bhook|biryani|pizza|burger/i.test(text);
 
     if (!code) {
+      const ambiguous = session.ambiguousMessageCount || 0;
+      if (ambiguous >= LANGUAGE_FALLBACK_THRESHOLD) {
+        setSession(phone, {
+          ...session,
+          step: STEPS.ASK_LANGUAGE,
+          pendingFoodIntent: wantsFood,
+        });
+        return languageAskMessage();
+      }
+
       setSession(phone, {
         ...session,
-        step: STEPS.ASK_LANGUAGE,
+        step: STEPS.ASK_GREETING,
         pendingFoodIntent: wantsFood,
       });
-      return languageAskMessage();
+      return say(
+        `Theek hai ${session.name}! 🍽️ Aaj kya khana pasand karoge? Apni zubaan mein bata dena.`,
+        lang,
+        { polish: Boolean(lang) }
+      );
     }
 
     setSession(phone, {
       ...session,
       step: STEPS.ASK_CITY,
       language_preference: code,
+      lockedLanguage: code,
       pendingFoodIntent: wantsFood,
     });
 
@@ -183,13 +232,14 @@ async function onboardingReply(phone, rawText, session) {
       (nlu.detected_language !== "unknown" ? nlu.detected_language : null);
 
     if (!code) {
-      return say(languageAskMessage(), lang);
+      return say(languageAskMessage(), lang, { polish: Boolean(lang) });
     }
 
     setSession(phone, {
       ...session,
       step: STEPS.ASK_CITY,
       language_preference: code,
+      lockedLanguage: code,
     });
 
     const cities = await listCitiesWithRestaurants();
@@ -247,7 +297,7 @@ async function onboardingReply(phone, rawText, session) {
     const spice = parseSpice(text, nlu);
     const allergens = session.allergens || [];
     const disliked_ingredients = session.disliked_ingredients || [];
-    const language_preference = session.language_preference || "ur";
+    const language_preference = resolveLanguage(session) || "ur";
     const pendingFoodIntent = session.pendingFoodIntent;
 
     const row = {
@@ -273,6 +323,8 @@ async function onboardingReply(phone, rawText, session) {
         `• Spice: ${spice}/5`,
       language_preference
     );
+
+    await persistMessage(newUser, phone, "assistant", reply, language_preference, "onboarding_complete");
 
     if (pendingFoodIntent) {
       const restaurants = await showRestaurantList(newUser, phone);
@@ -318,12 +370,18 @@ export async function resolveIncomingInput(input, languageCode = "ur") {
 
 export async function handleIncomingMessage(phone, input) {
   const session = getSession(phone);
-  const langHint = session?.language_preference || "ur";
+  const langHint = getEffectiveLanguage(session);
 
   let user = await getUserByPhone(phone);
-  const languageCode = user?.language_preference || langHint;
+  let languageCode = user?.language_preference || langHint;
 
-  const resolved = await resolveIncomingInput(input, languageCode);
+  let dbMessages = [];
+  if (user) {
+    dbMessages = await loadRecentChatMessages(phone, 20);
+    reinitializeRuntime(phone, user.language_preference, dbMessages);
+  }
+
+  const resolved = await resolveIncomingInput(input, languageCode || "ur");
   if (resolved.error) return resolved.error;
 
   const message = normalizeIncoming(resolved);
@@ -332,7 +390,8 @@ export async function handleIncomingMessage(phone, input) {
   if (!text && !message.location) {
     return say(
       "Apni zubaan mein likhein ya voice note bhejein 🎤.",
-      languageCode
+      languageCode,
+      { polish: Boolean(languageCode) }
     );
   }
 
@@ -342,17 +401,58 @@ export async function handleIncomingMessage(phone, input) {
       return (
         "Assalam o Alaikum! 👋 Main *PickyPal* hoon — aapka food assistant.\n\n" +
         "Pehle aapka naam bata dein.\n\n" +
-        "Urdu, Punjabi, Pashto, Sindhi, Saraiki, Balochi, ya Hindko — jo marzi likho 🎤"
+        "English, Urdu, Punjabi, Pashto, Sindhi, Saraiki, Balochi, ya Hindko — jo marzi likho 🎤"
       );
     }
-    return onboardingReply(phone, text || "salam", session);
+
+    const reply = await onboardingReply(phone, text || "salam", session);
+    return reply;
   }
 
   if (message.fromVoice && text) {
-    const heard = await say(`🎤 Sun liya!`, user.language_preference);
-    const reply = await runOrderGraph(user, message, phone);
-    return `${heard}\n\n${reply}`;
+    const voiceDetect = await detectLanguage(text, {
+      step: "order",
+      lockedCode: user.language_preference,
+      recentMessages: dbMessages.map((m) => ({ role: m.role, content: m.content })),
+      forceDetect: true,
+    });
+    if (
+      voiceDetect.confidence === "high" &&
+      voiceDetect.code !== "unknown" &&
+      voiceDetect.code !== user.language_preference
+    ) {
+      user = await updateUserLanguage(user.id, voiceDetect.code);
+      languageCode = voiceDetect.code;
+      reinitializeRuntime(phone, languageCode, dbMessages);
+    }
   }
 
-  return runOrderGraph(user, message, phone);
+  await persistMessage(user, phone, "user", text || "[location]", languageCode, "order");
+
+  let graphResult;
+  if (message.fromVoice && text) {
+    const heard = await say(`🎤 Sun liya!`, user.language_preference);
+    graphResult = await runOrderGraph(user, message, phone, dbMessages);
+    const reply = `${heard}\n\n${graphResult.reply}`;
+    await persistMessage(
+      graphResult.user || user,
+      phone,
+      "assistant",
+      graphResult.reply,
+      graphResult.languageCode,
+      "order"
+    );
+    return reply;
+  }
+
+  graphResult = await runOrderGraph(user, message, phone, dbMessages);
+  await persistMessage(
+    graphResult.user || user,
+    phone,
+    "assistant",
+    graphResult.reply,
+    graphResult.languageCode,
+    "order"
+  );
+  return graphResult.reply;
 }

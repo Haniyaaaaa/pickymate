@@ -7,12 +7,29 @@ import { handleIncomingMessage } from "./lib/agent.js";
 import { isLlmEnabled } from "./lib/graph/index.js";
 import { isTranscribeEnabled } from "./lib/transcribe.js";
 import { sendSessionMessage, toWatiPhone } from "./lib/wati.js";
+import { registerRestaurantApplication } from "./lib/restaurantRegister.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json({ limit: "2mb" }));
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (
+    origin &&
+    (origin.includes("localhost") ||
+      origin.includes("127.0.0.1") ||
+      origin.includes("vercel.app"))
+  ) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  }
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
 
 function webTestPhone(sessionId) {
   const id = String(sessionId || "").trim();
@@ -27,12 +44,25 @@ app.get("/", (_req, res) => {
     webhook: "/webhook/wati",
     webChat: "/chat",
     voice: isTranscribeEnabled(),
-    languages: ["ur", "pa", "ps", "sd", "sk", "bal", "hnd"],
+    languages: ["en", "ur", "pa", "ps", "sd", "sk", "bal", "hnd"],
   });
 });
 
 app.get("/health", (_req, res) => {
   res.json({ ok: true });
+});
+
+app.post("/api/restaurant/register", async (req, res) => {
+  try {
+    const result = await registerRestaurantApplication(req.body || {});
+    if (!result.ok) {
+      return res.status(result.status || 400).json({ error: result.error });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("[restaurant/register]", err);
+    res.status(500).json({ error: "Registration failed. Please try again." });
+  }
 });
 
 app.get("/chat", (_req, res) => {

@@ -29,7 +29,12 @@ export function getSession(phone) {
 }
 
 export function setSession(phone, data) {
-  sessions.set(phone, { ...data, updatedAt: Date.now() });
+  sessions.set(phone, {
+    languageVotes: [],
+    ambiguousMessageCount: 0,
+    ...data,
+    updatedAt: Date.now(),
+  });
 }
 
 export function clearSession(phone) {

@@ -25,6 +25,52 @@ export async function createUser(row) {
   return data;
 }
 
+export async function updateUserLanguage(userId, languageCode) {
+  const { data, error } = await supabase
+    .from("users")
+    .update({ language_preference: languageCode, updated_at: new Date().toISOString() })
+    .eq("id", userId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function appendChatMessage({
+  userId,
+  phone,
+  role,
+  content,
+  languageCode = null,
+  flowStep = null,
+}) {
+  const { error } = await supabase.from("chat_messages").insert({
+    user_id: userId,
+    whatsapp_number: phone,
+    role,
+    content,
+    language_code: languageCode,
+    flow_step: flowStep,
+  });
+  if (error) {
+    console.warn("[supabase] appendChatMessage failed", error.message);
+  }
+}
+
+export async function loadRecentChatMessages(phone, limit = 20) {
+  const { data, error } = await supabase
+    .from("chat_messages")
+    .select("role, content, language_code, created_at")
+    .eq("whatsapp_number", phone)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) {
+    console.warn("[supabase] loadRecentChatMessages failed", error.message);
+    return [];
+  }
+  return (data || []).reverse();
+}
+
 export async function getSafeRestaurantsForUser(userId) {
   const { data, error } = await supabase
     .from("safe_restaurants_for_user")
