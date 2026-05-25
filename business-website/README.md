@@ -4,7 +4,28 @@ Marketing site for Wati / Meta verification. **React + Vite + Tailwind CSS v4 + 
 
 ## Languages
 
-English, Urdu, Punjabi, Pashto, Sindhi, Saraiki, Hindko, Balochi — switch via header dropdown (RTL for regional scripts).
+English, Urdu, Punjabi, Pashto — switch via header dropdown (RTL for Urdu and Pashto).
+
+## Environment variables
+
+Copy `.env.example` to `.env` and fill in:
+
+- `VITE_SUPABASE_URL` — Supabase project URL
+- `VITE_SUPABASE_ANON_KEY` — Supabase anon key
+- `VITE_MAKECOM_WEBHOOK_URL` — Make.com webhook for order/menu events
+
+## Restaurant portal
+
+Routes under `/restaurant/*`:
+
+- `/restaurant/login` — owner login
+- `/restaurant/apply` — partner application
+- `/restaurant/dashboard` — stats & open/closed toggle
+- `/restaurant/orders` — live orders (Supabase Realtime)
+- `/restaurant/menu` — menu management
+- `/restaurant/payments` — revenue & CSV export
+
+Run the SQL migration in `supabase/migrations/20250526120000_restaurant_portal.sql` against your Supabase project.
 
 ## Before deploy
 

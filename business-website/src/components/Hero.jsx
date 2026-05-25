@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useLanguage } from "../i18n/LanguageContext";
+import { useLanguage } from "../hooks/useLanguage";
 import { whatsappUrl } from "../config";
 import Logo from "./Logo";
 
@@ -12,7 +12,11 @@ export default function Hero() {
       id="home"
       className="hero-grain relative min-h-screen overflow-hidden bg-gradient-to-br from-brand via-brand to-brand-dark pt-28 pb-20 text-white"
     >
-      <div className="pointer-events-none absolute -left-32 top-20 h-96 w-96 rounded-full bg-white/10 blur-3xl" />
+      <motion.div
+        className="pointer-events-none absolute -left-32 top-20 h-96 w-96 rounded-full bg-white/10 blur-3xl"
+        animate={{ scale: [1, 1.1, 1] }}
+        transition={{ duration: 8, repeat: Infinity }}
+      />
       <div className="pointer-events-none absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-brand-light/30 blur-3xl" />
 
       <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
@@ -25,17 +29,17 @@ export default function Hero() {
             className={`inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium backdrop-blur ${urdu ? "font-urdu" : ""}`}
           >
             <span className="h-2 w-2 animate-pulse rounded-full bg-green-300" />
-            {t.hero.badge}
+            {t("hero.badge")}
           </span>
 
           <h1
             className={`mt-6 text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-[3.25rem] lg:leading-[1.15] ${urdu ? "font-urdu" : ""}`}
           >
-            {t.hero.title}
+            {t("hero.title")}
           </h1>
 
           <p className={`mt-6 max-w-xl text-lg text-white/90 sm:text-xl ${urdu ? "font-urdu leading-loose" : ""}`}>
-            {t.hero.subtitle}
+            {t("hero.subtitle")}
           </p>
 
           <div className="mt-10 flex flex-wrap gap-4">
@@ -48,15 +52,15 @@ export default function Hero() {
               className={`inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-base font-bold text-brand shadow-xl ${urdu ? "font-urdu" : ""}`}
             >
               <WhatsAppIcon />
-              {t.hero.cta}
+              {t("hero.cta")}
             </motion.a>
             <motion.a
-              href="#partners"
+              href="#restaurants"
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.98 }}
               className={`inline-flex items-center rounded-full border-2 border-white/60 px-7 py-3.5 text-base font-semibold text-white transition hover:bg-white/10 ${urdu ? "font-urdu" : ""}`}
             >
-              {t.hero.ctaSecondary}
+              {t("hero.ctaSecondary")}
             </motion.a>
           </div>
         </motion.div>
@@ -67,7 +71,7 @@ export default function Hero() {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.8, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div className="relative">
+          <motion.div className="relative">
             <div className="absolute inset-0 scale-110 rounded-full bg-white/20 blur-2xl animate-pulse-soft" />
             <motion.div
               animate={{ y: [0, -12, 0] }}
@@ -82,10 +86,10 @@ export default function Hero() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.6 }}
             >
-              <p className={`text-xs font-medium text-gray-500 ${urdu ? "font-urdu" : ""}`}>8+ languages</p>
+              <p className={`text-xs font-medium text-gray-500 ${urdu ? "font-urdu" : ""}`}>8 languages</p>
               <p className={`text-sm font-bold ${urdu ? "font-urdu" : ""}`}>🇵🇰 Pakistan</p>
             </motion.div>
-          </div>
+          </motion.div>
         </motion.div>
       </div>
 

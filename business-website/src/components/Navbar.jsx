@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { useLanguage } from "../i18n/LanguageContext";
+import { useLanguage } from "../hooks/useLanguage";
 import Logo from "./Logo";
 import { whatsappUrl } from "../config";
 
-const navIds = ["home", "how", "features", "languages", "partners", "contact"];
+const navIds = ["home", "how", "restaurants", "contact"];
 
 export default function Navbar() {
   const { t, meta, lang, setLang, languages } = useLanguage();
@@ -13,13 +14,13 @@ export default function Navbar() {
   const [langOpen, setLangOpen] = useState(false);
 
   const navLabels = [
-    t.nav.home,
-    t.nav.how,
-    t.nav.features,
-    t.nav.languages,
-    t.nav.partners,
-    t.nav.contact,
+    t("nav.home"),
+    t("nav.how"),
+    t("nav.restaurants"),
+    t("nav.contact"),
   ];
+
+  const currentLang = languages.find((l) => l.code === lang) || languages[0];
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -45,7 +46,7 @@ export default function Navbar() {
           </span>
         </a>
 
-        <ul className="hidden items-center gap-6 lg:flex">
+        <ul className="hidden items-center gap-5 lg:flex">
           {navIds.map((id, i) => (
             <li key={id}>
               <a
@@ -56,20 +57,27 @@ export default function Navbar() {
               </a>
             </li>
           ))}
+          <li>
+            <Link
+              to="/restaurant/login"
+              className={`rounded-full border-2 border-[#D0021B] px-4 py-1.5 text-sm font-semibold text-[#D0021B] transition hover:bg-[#D0021B]/5 ${meta.fontUrdu ? "font-urdu" : ""}`}
+            >
+              {t("nav.restaurantLogin")}
+            </Link>
+          </li>
         </ul>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <motion.div className="flex items-center gap-2 sm:gap-3">
           <div className="relative">
             <button
               type="button"
               onClick={() => setLangOpen((o) => !o)}
-              className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-800 shadow-sm transition hover:border-brand/40 hover:shadow"
+              className="flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-800 shadow-sm transition hover:border-brand/40 hover:shadow"
               aria-expanded={langOpen}
               aria-haspopup="listbox"
             >
-              <span className={meta.fontUrdu ? "font-urdu" : ""}>
-                {languages.find((l) => l.code === lang)?.native}
-              </span>
+              <span>{currentLang.flag}</span>
+              <span className={meta.fontUrdu ? "font-urdu" : ""}>{currentLang.label}</span>
               <svg className="h-4 w-4 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
               </svg>
@@ -80,7 +88,7 @@ export default function Navbar() {
                   initial={{ opacity: 0, y: -8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
-                  className="absolute end-0 top-full mt-2 max-h-72 w-44 overflow-auto rounded-xl border border-gray-100 bg-white py-1 shadow-xl"
+                  className="absolute end-0 top-full mt-2 w-48 overflow-auto rounded-xl border border-gray-100 bg-white py-1 shadow-xl"
                   role="listbox"
                 >
                   {languages.map((l) => (
@@ -93,11 +101,12 @@ export default function Navbar() {
                           setLang(l.code);
                           setLangOpen(false);
                         }}
-                        className={`w-full px-4 py-2 text-start text-sm transition hover:bg-cream ${
+                        className={`flex w-full items-center gap-2 px-4 py-2 text-start text-sm transition hover:bg-cream ${
                           lang === l.code ? "bg-brand/10 font-semibold text-brand" : "text-gray-700"
                         } ${l.fontUrdu ? "font-urdu" : ""}`}
                       >
-                        {l.native}
+                        <span>{l.flag}</span>
+                        {l.label}
                       </button>
                     </li>
                   ))}
@@ -112,7 +121,7 @@ export default function Navbar() {
             rel="noopener noreferrer"
             className={`hidden rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-brand/30 transition hover:bg-brand-dark sm:inline-block ${meta.fontUrdu ? "font-urdu" : ""}`}
           >
-            {t.hero.cta}
+            {t("hero.cta")}
           </a>
 
           <button
@@ -129,7 +138,7 @@ export default function Navbar() {
               )}
             </svg>
           </button>
-        </div>
+        </motion.div>
       </nav>
 
       <AnimatePresence>
@@ -153,13 +162,22 @@ export default function Navbar() {
                 </li>
               ))}
               <li>
+                <Link
+                  to="/restaurant/login"
+                  onClick={() => setMobileOpen(false)}
+                  className={`mt-1 block rounded-full border-2 border-[#D0021B] px-4 py-3 text-center font-semibold text-[#D0021B] ${meta.fontUrdu ? "font-urdu" : ""}`}
+                >
+                  {t("nav.restaurantLogin")}
+                </Link>
+              </li>
+              <li>
                 <a
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={`mt-2 block rounded-full bg-brand px-4 py-3 text-center font-semibold text-white ${meta.fontUrdu ? "font-urdu" : ""}`}
                 >
-                  {t.hero.cta}
+                  {t("hero.cta")}
                 </a>
               </li>
             </ul>

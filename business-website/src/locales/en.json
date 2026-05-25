@@ -1,0 +1,85 @@
+{
+  "nav": {
+    "home": "Home",
+    "how": "How It Works",
+    "restaurants": "For Restaurants",
+    "contact": "Contact",
+    "restaurantLogin": "Restaurant Login"
+  },
+  "hero": {
+    "badge": "Now in beta · Pakistan",
+    "title": "Order food on WhatsApp — in your language",
+    "subtitle": "PickyPal remembers your diet, allergies, and spice level. Chat or send a voice note — we find safe dishes and deliver from local restaurants.",
+    "cta": "Chat on WhatsApp",
+    "ctaSecondary": "Partner with us"
+  },
+  "howItWorks": {
+    "title": "How PickyPal works",
+    "steps": [
+      {
+        "title": "Set Your Preferences",
+        "desc": "Tell us once — dietary type, spice level, ingredients you avoid. We remember forever."
+      },
+      {
+        "title": "Find Safe Restaurants",
+        "desc": "Share your location. We show nearby restaurants with a match score — filtered exactly for you."
+      },
+      {
+        "title": "Order by Voice",
+        "desc": "Send a voice note in Urdu, Punjabi, Pashto, Sindhi, Saraiki, Hindko, or Balochi. We understand you and place your order."
+      }
+    ]
+  },
+  "restaurantSection": {
+    "headline": "Are you a restaurant owner?",
+    "subheadline": "Join PickyPal for free. Reach customers who currently skip you because they don't know what's in your food.",
+    "cards": [
+      {
+        "title": "Free Listing",
+        "desc": "Get listed at zero cost. We onboard you, digitise your menu, and set everything up."
+      },
+      {
+        "title": "More Customers",
+        "desc": "Picky eaters and allergy sufferers actively search for safe places to eat. We send them to you."
+      },
+      {
+        "title": "Simple Dashboard",
+        "desc": "See incoming orders, manage your menu, track payments — all in one place."
+      }
+    ],
+    "cta": "Join as Restaurant Partner →"
+  },
+  "testimonials": {
+    "title": "What our beta users say",
+    "subtitle": "We're currently onboarding our first users in Lahore. Their stories will be here soon.",
+    "comingSoon": "Coming soon",
+    "betaCta": "Want to be a beta user? Message us on WhatsApp →"
+  },
+  "features": {
+    "title": "Built for how Pakistan eats",
+    "subtitle": "Smart, personal, and multilingual from day one.",
+    "items": [
+      { "title": "Your preferences saved", "desc": "Halal, vegetarian, vegan, allergens, dislikes, spice — remembered every time." },
+      { "title": "Voice notes welcome", "desc": "Speak in Urdu, Punjabi, Pashto, Sindhi, Saraiki, Hindko, Balochi, or English." },
+      { "title": "Safe menu matching", "desc": "We filter dishes by ingredients so you see what you can actually eat." },
+      { "title": "Local restaurants", "desc": "Partner kitchens in your city — delivery and dine-in where available." }
+    ]
+  },
+  "langs": {
+    "title": "Speak your language",
+    "subtitle": "PickyPal understands Pakistan's regional languages — not just English.",
+    "list": "Urdu · Punjabi · Pashto · Sindhi · Saraiki · Hindko · Balochi · English — and more as we grow."
+  },
+  "contact": {
+    "title": "Get in touch",
+    "subtitle": "Beta launching in select cities. Questions or restaurant partnerships — we'd love to hear from you.",
+    "email": "Email",
+    "whatsapp": "WhatsApp"
+  },
+  "footer": {
+    "tagline": "Your personal food assistant on WhatsApp.",
+    "rights": "All rights reserved.",
+    "privacy": "Privacy",
+    "terms": "Terms"
+  }
+}
